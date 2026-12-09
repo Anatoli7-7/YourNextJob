@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="32dp"
+    android:gravity="center">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="Edit Business Data"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="32dp" />
+
+    <EditText
+        android:id="@+id/etEditBusinessName"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:hint="Business Name"
+        android:inputType="text"
+        android:padding="12dp"
+        android:background="#E8E8E8"
+        android:enabled="false"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/etEditBusinessAddress"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:hint="Address"
+        android:inputType="textPostalAddress"
+        android:padding="12dp"
+        android:background="#E8E8E8"
+        android:enabled="false"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/etEditBusinessField"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:hint="Field of Activity"
+        android:inputType="text"
+        android:padding="12dp"
+        android:background="#E8E8E8"
+        android:enabled="false"
+        android:layout_marginBottom="32dp" />
+
+    <Button
+        android:id="@+id/btnUnlockEdit"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Edit Data"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="#FF9800" />
+
+    <Button
+        android:id="@+id/btnSaveBusinessData"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Save Changes"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="#4CAF50" />
+
+    <Button
+        android:id="@+id/btnBackFromBusinessData"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Back"
+        android:backgroundTint="#9E9E9E" />
+
+</LinearLayout>

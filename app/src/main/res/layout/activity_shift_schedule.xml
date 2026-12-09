@@ -1,0 +1,41 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Shift Schedule"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:gravity="center"
+        android:layout_marginBottom="16dp" />
+
+    <!-- Native Calendar View for selecting dates -->
+    <CalendarView
+        android:id="@+id/calendarView"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/etTimeRange"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:hint="Time Range (e.g. 16:00 - 22:00)"
+        android:inputType="text"
+        android:padding="12dp"
+        android:background="#E8E8E8"
+        android:layout_marginBottom="24dp" />
+
+    <Button
+        android:id="@+id/btnSaveShift"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Save / Set Changes"
+        android:backgroundTint="#607D8B" />
+
+</LinearLayout>

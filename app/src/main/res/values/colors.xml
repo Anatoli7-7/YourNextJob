@@ -1,5 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="black">#FF000000</color>
-    <color name="white">#FFFFFFFF</color>
+    <color name="bg_light">#F4F6F9</color>
+    <color name="card_white">#FFFFFF</color>
+    <color name="primary_blue">#2563EB</color>
+    <color name="success_teal">#0D9488</color>
+    <color name="ai_indigo">#6366F1</color>
+    <color name="danger_red">#E11D48</color>
+    <color name="text_dark">#0F172A</color>
+    <color name="text_secondary">#64748B</color>
 </resources>

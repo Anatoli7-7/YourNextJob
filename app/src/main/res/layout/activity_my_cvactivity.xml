@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="32dp"
+    android:gravity="center">
+
+    <TextView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="My CV"
+        android:textSize="28sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="32dp" />
+
+    <EditText
+        android:id="@+id/etCVAge"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:hint="Age"
+        android:inputType="number"
+        android:padding="12dp"
+        android:background="#E8E8E8"
+        android:layout_marginBottom="16dp" />
+
+    <EditText
+        android:id="@+id/etCVExperience"
+        android:layout_width="match_parent"
+        android:layout_height="120dp"
+        android:hint="Experience &amp; Skills"
+        android:inputType="textMultiLine"
+        android:gravity="top|start"
+        android:padding="12dp"
+        android:background="#E8E8E8"
+        android:layout_marginBottom="24dp" />
+
+    <Button
+        android:id="@+id/btnSaveCV"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Save"
+        android:layout_marginBottom="16dp"
+        android:backgroundTint="#607D8B" />
+
+    <!-- AI Button -->
+    <Button
+        android:id="@+id/btnAIAssistance"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="AI Training &amp; Help"
+        android:backgroundTint="#9C27B0" />
+
+</LinearLayout>
