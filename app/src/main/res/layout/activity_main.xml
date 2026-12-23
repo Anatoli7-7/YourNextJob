@@ -16,7 +16,7 @@
         android:text="YourNextJob"
         android:textSize="40sp"
         android:textStyle="bold"
-        android:textColor="#000000"
+        android:textColor="?android:attr/textColorPrimary"
         android:layout_marginBottom="48dp" />
 
     <!-- Email Input -->
@@ -28,6 +28,8 @@
         android:inputType="textEmailAddress"
         android:padding="12dp"
         android:background="#E8E8E8"
+        android:textColor="@color/text_dark"
+        android:textColorHint="@color/text_secondary"
         android:layout_marginBottom="16dp" />
 
     <!-- Password Input -->
@@ -39,6 +41,8 @@
         android:inputType="textPassword"
         android:padding="12dp"
         android:background="#E8E8E8"
+        android:textColor="@color/text_dark"
+        android:textColorHint="@color/text_secondary"
         android:layout_marginBottom="32dp" />
 
     <!-- Buttons Container (Horizontal) -->

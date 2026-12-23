@@ -38,6 +38,8 @@
             android:inputType="textShortMessage"
             android:padding="12dp"
             android:background="#E8E8E8"
+            android:textColor="@color/text_dark"
+            android:textColorHint="@color/text_secondary"
             android:layout_marginEnd="8dp" />
 
         <Button

@@ -19,6 +19,7 @@ public class NewJobPostActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_new_job_post);
+        ScreenInsets.apply(this);
 
         db = FirebaseFirestore.getInstance();
 
@@ -43,7 +44,11 @@ public class NewJobPostActivity extends AppCompatActivity {
         }
 
         FirebaseUser currentUser = FirebaseAuth.getInstance().getCurrentUser();
-        String employerId = currentUser != null ? currentUser.getUid() : "";
+        if (currentUser == null) {
+            Toast.makeText(this, "You must be logged in", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        String employerId = currentUser.getUid();
 
         JobPost newJob = new JobPost(null, employerId, title, requirements, hourlyWage, workDays, "Flexible");
 

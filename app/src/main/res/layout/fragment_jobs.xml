@@ -79,7 +79,9 @@
         android:id="@+id/recyclerViewJobs"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/layoutJobsTopBar" />
+        android:layout_below="@id/layoutJobsTopBar"
+        android:clipToPadding="false"
+        android:paddingBottom="88dp" />
 
     <ProgressBar
         android:id="@+id/progressBarJobs"

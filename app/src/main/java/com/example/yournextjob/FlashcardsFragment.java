@@ -24,20 +24,17 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.card.MaterialCardView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
 import java.util.ArrayList;
-import java.util.Calendar;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
 public class FlashcardsFragment extends Fragment {
 
-    private static final int DAILY_REMINDER_REQUEST_CODE = 1001;
     private static final int TEST_REMINDER_REQUEST_CODE = 1002;
-    private static final String PREFS_NAME = "ReminderPrefs";
-    private static final String KEY_DAILY_REMINDER_SET = "isDailyReminderSet";
 
     private TextView tvProgress;
     private TextView tvCardSideLabel;
@@ -90,8 +87,8 @@ public class FlashcardsFragment extends Fragment {
         currentUser = FirebaseAuth.getInstance().getCurrentUser();
 
         // Load saved daily reminder state and update button label
-        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        isDailyReminderSet = prefs.getBoolean(KEY_DAILY_REMINDER_SET, false);
+        SharedPreferences prefs = requireContext().getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+        isDailyReminderSet = prefs.getBoolean(ReminderReceiver.KEY_DAILY_REMINDER_SET, false);
         updateDailyReminderButtonUI();
 
         initFlashcards();
@@ -140,8 +137,8 @@ public class FlashcardsFragment extends Fragment {
             return;
         }
         isDailyReminderSet = isSet;
-        SharedPreferences prefs = requireContext().getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit().putBoolean(KEY_DAILY_REMINDER_SET, isSet).apply();
+        SharedPreferences prefs = requireContext().getSharedPreferences(ReminderReceiver.PREFS_NAME, Context.MODE_PRIVATE);
+        prefs.edit().putBoolean(ReminderReceiver.KEY_DAILY_REMINDER_SET, isSet).apply();
         updateDailyReminderButtonUI();
     }
 
@@ -171,38 +168,7 @@ public class FlashcardsFragment extends Fragment {
             return;
         }
         Context context = requireContext();
-        AlarmManager alarmManager = (AlarmManager) context.getSystemService(Context.ALARM_SERVICE);
-        if (alarmManager == null) {
-            return;
-        }
-
-        Intent intent = new Intent(context, ReminderReceiver.class);
-        intent.putExtra(ReminderReceiver.EXTRA_TITLE, "Daily Interview Prep");
-        intent.putExtra(ReminderReceiver.EXTRA_MESSAGE, "Practice a few flashcards today to boost your job readiness!");
-        intent.putExtra(ReminderReceiver.EXTRA_NOTIFICATION_ID, DAILY_REMINDER_REQUEST_CODE);
-
-        PendingIntent pendingIntent = PendingIntent.getBroadcast(
-                context,
-                DAILY_REMINDER_REQUEST_CODE,
-                intent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        // Schedule daily reminder for 18:00 (or tomorrow at 18:00 if 18:00 already passed)
-        Calendar calendar = Calendar.getInstance();
-        calendar.set(Calendar.HOUR_OF_DAY, 18);
-        calendar.set(Calendar.MINUTE, 0);
-        calendar.set(Calendar.SECOND, 0);
-        if (calendar.getTimeInMillis() <= System.currentTimeMillis()) {
-            calendar.add(Calendar.DAY_OF_YEAR, 1);
-        }
-
-        alarmManager.setInexactRepeating(
-                AlarmManager.RTC_WAKEUP,
-                calendar.getTimeInMillis(),
-                AlarmManager.INTERVAL_DAY,
-                pendingIntent
-        );
+        ReminderReceiver.scheduleDailyReminder(context);
 
         saveDailyReminderState(true);
         Toast.makeText(context, "Daily practice reminder set for 18:00!", Toast.LENGTH_SHORT).show();
@@ -218,7 +184,7 @@ public class FlashcardsFragment extends Fragment {
         Intent intent = new Intent(context, ReminderReceiver.class);
         PendingIntent pendingIntent = PendingIntent.getBroadcast(
                 context,
-                DAILY_REMINDER_REQUEST_CODE,
+                ReminderReceiver.DAILY_REMINDER_REQUEST_CODE,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
@@ -325,7 +291,8 @@ public class FlashcardsFragment extends Fragment {
         }
 
         Map<String, Object> progressData = new HashMap<>();
-        progressData.put("flashcardsStudied", studiedCount);
+        // increment() adds to the saved value, so progress isn't lost if it hasn't loaded yet
+        progressData.put("flashcardsStudied", FieldValue.increment(1));
 
         db.collection("Users").document(currentUser.getUid())
                 .set(progressData, SetOptions.merge())

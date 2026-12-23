@@ -4,6 +4,7 @@ import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.text.TextUtils;
+import android.util.Log;
 import android.view.View;
 import android.widget.Button;
 import android.widget.ProgressBar;
@@ -14,8 +15,10 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
 import org.json.JSONArray;
+import org.json.JSONException;
 import org.json.JSONObject;
 import java.io.BufferedReader;
+import java.io.IOException;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -27,10 +30,12 @@ import java.util.concurrent.Executors;
 
 public class AIHelperActivity extends AppCompatActivity {
 
-    // Paste your Gemini API Key from Google AI Studio below
-    private static final String GEMINI_API_KEY = "YOUR_API_KEY";
+    private static final String TAG = "AIHelperActivity";
+
+    // The key comes from the GEMINI_API_KEY line in local.properties
+    private static final String GEMINI_API_KEY = BuildConfig.GEMINI_API_KEY;
     private static final String GEMINI_ENDPOINT =
-            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=";
+            "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent";
 
     private Button btnBackFromAI;
     private TextView tvAiProfileContext;
@@ -50,6 +55,7 @@ public class AIHelperActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_ai_helper);
+        ScreenInsets.apply(this);
 
         btnBackFromAI = findViewById(R.id.btnBackFromAI);
         tvAiProfileContext = findViewById(R.id.tvAiProfileContext);
@@ -152,8 +158,8 @@ public class AIHelperActivity extends AppCompatActivity {
     }
 
     private void callGeminiApi(String promptText) {
-        if ("YOUR_GEMINI_API_KEY".equals(GEMINI_API_KEY) || TextUtils.isEmpty(GEMINI_API_KEY.trim())) {
-            Toast.makeText(this, "Please paste your Gemini API Key in AIHelperActivity.java", Toast.LENGTH_LONG).show();
+        if (TextUtils.isEmpty(GEMINI_API_KEY)) {
+            Toast.makeText(this, "Please add GEMINI_API_KEY to local.properties and sync Gradle", Toast.LENGTH_LONG).show();
             return;
         }
 
@@ -162,10 +168,11 @@ public class AIHelperActivity extends AppCompatActivity {
         executorService.execute(() -> {
             HttpURLConnection connection = null;
             try {
-                URL url = new URL(GEMINI_ENDPOINT + GEMINI_API_KEY.trim());
+                URL url = new URL(GEMINI_ENDPOINT);
                 connection = (HttpURLConnection) url.openConnection();
                 connection.setRequestMethod("POST");
                 connection.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                connection.setRequestProperty("x-goog-api-key", GEMINI_API_KEY);
                 connection.setConnectTimeout(15000);
                 connection.setReadTimeout(20000);
                 connection.setDoOutput(true);
@@ -214,17 +221,25 @@ public class AIHelperActivity extends AppCompatActivity {
                         tvAiResult.setText(generatedText);
                     });
                 } else {
-                    String errorMsg = "API Error (" + responseCode + "): " + responseBuilder;
+                    Log.e(TAG, "Gemini API error " + responseCode + ": " + responseBuilder);
+                    String errorMsg = getApiErrorMessage(responseCode);
                     mainHandler.post(() -> {
                         setLoadingState(false);
                         tvAiResult.setText(errorMsg);
                     });
                 }
 
-            } catch (Exception e) {
+            } catch (IOException e) {
+                Log.e(TAG, "Gemini request failed", e);
                 mainHandler.post(() -> {
                     setLoadingState(false);
-                    tvAiResult.setText("Request failed: " + e.getMessage());
+                    tvAiResult.setText("Could not reach the AI service. Check your internet connection and try again.");
+                });
+            } catch (JSONException e) {
+                Log.e(TAG, "Unexpected Gemini response", e);
+                mainHandler.post(() -> {
+                    setLoadingState(false);
+                    tvAiResult.setText("No response generated. Please try again.");
                 });
             } finally {
                 if (connection != null) {
@@ -234,7 +249,22 @@ public class AIHelperActivity extends AppCompatActivity {
         });
     }
 
-    private String parseGeminiResponse(String jsonString) throws Exception {
+    private String getApiErrorMessage(int responseCode) {
+        switch (responseCode) {
+            case 400:
+            case 401:
+            case 403:
+                return "The AI request was rejected (" + responseCode + "). Check the Gemini API key.";
+            case 404:
+                return "The AI model is not available (404). Check the model name in AIHelperActivity.";
+            case 429:
+                return "Too many AI requests. Please wait a minute and try again.";
+            default:
+                return "The AI service returned an error (" + responseCode + "). Please try again later.";
+        }
+    }
+
+    private String parseGeminiResponse(String jsonString) throws JSONException {
         JSONObject root = new JSONObject(jsonString);
         JSONArray candidates = root.getJSONArray("candidates");
         if (candidates.length() > 0) {

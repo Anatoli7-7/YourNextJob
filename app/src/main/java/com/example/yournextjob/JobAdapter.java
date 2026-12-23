@@ -11,12 +11,19 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 public class JobAdapter extends RecyclerView.Adapter<JobAdapter.JobViewHolder> {
 
     public interface OnJobApplyClickListener {
         void onApplyClick(JobPost job);
     }
+
+    private static final List<String> WEEK_DAYS =
+            Arrays.asList("sun", "mon", "tue", "wed", "thu", "fri", "sat");
+    private static final Pattern DAY_RANGE = Pattern.compile(
+            "(sun|mon|tue|wed|thu|fri|sat)[a-z]*\\s*(?:-|\u2013|to)\\s*(sun|mon|tue|wed|thu|fri|sat)");
 
     private final List<JobPost> allJobs;
     private final List<JobPost> displayedJobs;
@@ -73,34 +80,50 @@ public class JobAdapter extends RecyclerView.Adapter<JobAdapter.JobViewHolder> {
     }
 
     private boolean hasOverlappingDay(String jobWorkDays, List<String> userDays) {
-        if (jobWorkDays == null || jobWorkDays.trim().isEmpty()) {
+        List<String> jobDays = parseWorkDays(jobWorkDays);
+        // Unknown text (for example days written in Hebrew): show the job instead of hiding it
+        if (jobDays.isEmpty()) {
             return true;
         }
-        String lowerDays = jobWorkDays.toLowerCase(Locale.ROOT);
-        if (lowerDays.contains("flexible") || lowerDays.contains("all")) {
-            return true;
-        }
-
-        List<String> expandedJobDays = new ArrayList<>();
-        if (lowerDays.contains("sun - thu") || lowerDays.contains("sun-thu")) {
-            expandedJobDays.addAll(Arrays.asList("sun", "mon", "tue", "wed", "thu"));
-        }
-        if (lowerDays.contains("weekend")) {
-            expandedJobDays.addAll(Arrays.asList("fri", "sat"));
-        }
-
-        for (String day : Arrays.asList("sun", "mon", "tue", "wed", "thu", "fri", "sat")) {
-            if (lowerDays.contains(day)) {
-                expandedJobDays.add(day);
-            }
-        }
-
         for (String userDay : userDays) {
-            if (expandedJobDays.contains(userDay.toLowerCase(Locale.ROOT))) {
+            if (jobDays.contains(userDay.toLowerCase(Locale.ROOT))) {
                 return true;
             }
         }
         return false;
+    }
+
+    // Turns text such as "Sun - Thu", "Mon, Wed" or "Weekends" into a list of days
+    static List<String> parseWorkDays(String workDays) {
+        List<String> days = new ArrayList<>();
+        if (workDays == null) {
+            return days;
+        }
+        String text = workDays.toLowerCase(Locale.ROOT);
+        if (text.contains("flexible") || text.contains("all")) {
+            days.addAll(WEEK_DAYS);
+            return days;
+        }
+
+        Matcher range = DAY_RANGE.matcher(text);
+        while (range.find()) {
+            int day = WEEK_DAYS.indexOf(range.group(1));
+            int lastDay = WEEK_DAYS.indexOf(range.group(2));
+            days.add(WEEK_DAYS.get(day));
+            while (day != lastDay) {
+                day = (day + 1) % WEEK_DAYS.size();
+                days.add(WEEK_DAYS.get(day));
+            }
+        }
+        if (text.contains("weekend")) {
+            days.addAll(Arrays.asList("fri", "sat"));
+        }
+        for (String day : WEEK_DAYS) {
+            if (text.contains(day)) {
+                days.add(day);
+            }
+        }
+        return days;
     }
 
     private boolean hasOverlappingShift(String jobShiftTime, List<String> userShifts) {

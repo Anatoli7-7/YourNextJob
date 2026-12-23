@@ -25,6 +25,7 @@ import androidx.fragment.app.Fragment;
 import com.google.android.material.textfield.TextInputEditText;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.FieldValue;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
 import java.io.ByteArrayOutputStream;
@@ -293,9 +294,17 @@ public class ProfileFragment extends Fragment {
         updates.put("experience", experience);
         updates.put("skills", skills);
 
-        if (!TextUtils.isEmpty(ageStr)) {
+        if (TextUtils.isEmpty(ageStr)) {
+            // The save below merges, so a cleared age must be deleted explicitly
+            updates.put("age", FieldValue.delete());
+        } else {
             try {
-                updates.put("age", Integer.parseInt(ageStr));
+                int age = Integer.parseInt(ageStr);
+                if (age < 1 || age > 120) {
+                    etAge.setError("Invalid age");
+                    return;
+                }
+                updates.put("age", age);
             } catch (NumberFormatException e) {
                 etAge.setError("Invalid age");
                 return;

@@ -13,6 +13,7 @@ public class JobsFeedActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_jobs_feed);
+        ScreenInsets.apply(this);
 
         bottomNavigationView = findViewById(R.id.bottom_navigation);
 

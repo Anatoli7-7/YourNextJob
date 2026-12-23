@@ -14,6 +14,7 @@ import androidx.recyclerview.widget.RecyclerView;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -37,11 +38,13 @@ public class EmployerDashboardActivity extends AppCompatActivity {
 
     private FirebaseFirestore db;
     private FirebaseUser currentUser;
+    private ListenerRegistration requestsListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_employer_dashboard);
+        ScreenInsets.apply(this);
 
         db = FirebaseFirestore.getInstance();
         currentUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -164,7 +167,7 @@ public class EmployerDashboardActivity extends AppCompatActivity {
             return;
         }
 
-        db.collection("JobRequests")
+        requestsListener = db.collection("JobRequests")
                 .whereEqualTo("employerId", currentUser.getUid())
                 .addSnapshotListener((value, error) -> {
                     if (error != null) {
@@ -186,6 +189,14 @@ public class EmployerDashboardActivity extends AppCompatActivity {
                         tvNoRequests.setVisibility(requestList.isEmpty() ? View.VISIBLE : View.GONE);
                     }
                 });
+    }
+
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (requestsListener != null) {
+            requestsListener.remove();
+        }
     }
 
     private void acceptJobRequest(JobRequest request) {

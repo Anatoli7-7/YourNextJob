@@ -28,6 +28,8 @@ import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.DocumentChange;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
+import com.google.firebase.firestore.MetadataChanges;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import com.google.firebase.firestore.SetOptions;
 import java.util.ArrayList;
@@ -52,6 +54,7 @@ public class JobsFragment extends Fragment {
     private JobAdapter jobAdapter;
     private FirebaseFirestore db;
     private FirebaseUser currentUser;
+    private ListenerRegistration jobsListener;
 
     private List<String> savedAvailableDays = new ArrayList<>();
     private List<String> savedAvailableShifts = new ArrayList<>();
@@ -310,7 +313,8 @@ public class JobsFragment extends Fragment {
         progressBarJobs.setVisibility(View.VISIBLE);
 
         // Listen for real-time updates in the "JobPosts" collection
-        db.collection("JobPosts").addSnapshotListener((value, error) -> {
+        // Metadata changes are included so we know when the data really came from the server
+        jobsListener = db.collection("JobPosts").addSnapshotListener(MetadataChanges.INCLUDE, (value, error) -> {
             if (!isAdded()) {
                 return;
             }
@@ -325,7 +329,8 @@ public class JobsFragment extends Fragment {
                 // Trigger a local push notification when a new job is added after initial load
                 if (!isInitialJobLoad) {
                     for (DocumentChange change : value.getDocumentChanges()) {
-                        if (change.getType() == DocumentChange.Type.ADDED) {
+                        if (change.getType() == DocumentChange.Type.ADDED
+                                && !isMyJob(change.getDocument().getString("employerId"))) {
                             String newTitle = change.getDocument().getString("title");
                             Object newWageObj = change.getDocument().get("hourlyWage");
                             String newWage = newWageObj != null ? String.valueOf(newWageObj) : "";
@@ -344,7 +349,11 @@ public class JobsFragment extends Fragment {
                         }
                     }
                 }
-                isInitialJobLoad = false;
+                // The first result can be an old local copy. Only after the server answered
+                // does an added document mean a job that was really just posted.
+                if (!value.getMetadata().isFromCache()) {
+                    isInitialJobLoad = false;
+                }
 
                 List<JobPost> freshJobs = new ArrayList<>();
                 for (QueryDocumentSnapshot doc : value) {
@@ -365,12 +374,49 @@ public class JobsFragment extends Fragment {
         });
     }
 
+    @Override
+    public void onDestroyView() {
+        super.onDestroyView();
+        if (jobsListener != null) {
+            jobsListener.remove();
+            jobsListener = null;
+        }
+    }
+
+    private boolean isMyJob(String employerId) {
+        return currentUser != null && currentUser.getUid().equals(employerId);
+    }
+
     private void submitJobRequest(JobPost job) {
         if (currentUser == null) {
             Toast.makeText(getContext(), "You must be logged in to apply", Toast.LENGTH_SHORT).show();
             return;
         }
+        if (isMyJob(job.getEmployerId())) {
+            Toast.makeText(getContext(), "You can't apply to your own job", Toast.LENGTH_SHORT).show();
+            return;
+        }
 
+        // Send only one request per user for each job
+        db.collection("JobRequests")
+                .whereEqualTo("applicantId", currentUser.getUid())
+                .whereEqualTo("jobId", job.getId())
+                .get()
+                .addOnSuccessListener(existing -> {
+                    if (existing.isEmpty()) {
+                        sendJobRequest(job);
+                    } else if (isAdded()) {
+                        Toast.makeText(getContext(), "You already applied to this job", Toast.LENGTH_SHORT).show();
+                    }
+                })
+                .addOnFailureListener(e -> {
+                    if (isAdded()) {
+                        Toast.makeText(getContext(), "Failed to send request: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+                    }
+                });
+    }
+
+    private void sendJobRequest(JobPost job) {
         db.collection("Users").document(currentUser.getUid()).get()
                 .addOnSuccessListener(userDoc -> {
                     StringBuilder detailsBuilder = new StringBuilder();
@@ -406,8 +452,10 @@ public class JobsFragment extends Fragment {
                             System.currentTimeMillis()
                     );
 
-                    db.collection("JobRequests").add(request)
-                            .addOnSuccessListener(docRef -> {
+                    // A fixed document id means a fast double tap can't create two requests
+                    String requestId = job.getId() + "_" + currentUser.getUid();
+                    db.collection("JobRequests").document(requestId).set(request)
+                            .addOnSuccessListener(unused -> {
                                 if (isAdded()) {
                                     Toast.makeText(getContext(), "Request sent for " + job.getTitle(), Toast.LENGTH_SHORT).show();
                                 }

@@ -10,6 +10,7 @@ import android.widget.Button;
 import android.widget.EditText;
 import android.widget.Toast;
 import androidx.annotation.NonNull;
+import androidx.appcompat.app.AlertDialog;
 import androidx.appcompat.app.AppCompatActivity;
 import com.google.android.gms.maps.CameraUpdateFactory;
 import com.google.android.gms.maps.GoogleMap;
@@ -22,6 +23,7 @@ import com.google.android.gms.maps.model.MarkerOptions;
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
 import com.google.firebase.firestore.FirebaseFirestore;
+import com.google.firebase.firestore.ListenerRegistration;
 import com.google.firebase.firestore.QueryDocumentSnapshot;
 import java.io.IOException;
 import java.util.ArrayList;
@@ -42,11 +44,13 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
 
     private FirebaseFirestore db;
     private FirebaseUser currentUser;
+    private ListenerRegistration locationsListener;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_map);
+        ScreenInsets.apply(this);
 
         db = FirebaseFirestore.getInstance();
         currentUser = FirebaseAuth.getInstance().getCurrentUser();
@@ -81,11 +85,11 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
         this.googleMap = map;
         googleMap.getUiSettings().setZoomControlsEnabled(true);
 
-        // Center initial camera view on Israel
+        // Center initial camera view on Beer Sheva
         LatLng defaultLocation = new LatLng(31.2518, 34.7913);
         googleMap.moveCamera(CameraUpdateFactory.newLatLngZoom(defaultLocation, 11f));
 
-        // Listen for map clicks to place a Marker and save Lat/Lng to Firestore
+        // Listen for map clicks and, after confirmation, save Lat/Lng to Firestore
         googleMap.setOnMapClickListener(this::handleMapClick);
 
         // Load existing saved job and business locations from Firestore
@@ -168,12 +172,17 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
     }
 
     private void handleMapClick(LatLng latLng) {
-        String title = currentUser != null && currentUser.getEmail() != null
-                ? "Job Location (" + currentUser.getEmail() + ")"
-                : "Pinned Job Location";
+        // Every user sees saved locations, so don't save one from an accidental tap
+        new AlertDialog.Builder(this)
+                .setMessage("Save this point as a job location?")
+                .setPositiveButton("Save", (dialog, which) -> saveJobLocation(latLng))
+                .setNegativeButton("Cancel", null)
+                .show();
+    }
 
+    private void saveJobLocation(LatLng latLng) {
         Map<String, Object> locationData = new HashMap<>();
-        locationData.put("title", title);
+        locationData.put("title", "Job Location");
         locationData.put("latitude", latLng.latitude);
         locationData.put("longitude", latLng.longitude);
         locationData.put("userId", currentUser != null ? currentUser.getUid() : "");
@@ -187,8 +196,16 @@ public class MapActivity extends AppCompatActivity implements OnMapReadyCallback
                         Toast.makeText(this, "Failed to save location: " + e.getMessage(), Toast.LENGTH_SHORT).show());
     }
 
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        if (locationsListener != null) {
+            locationsListener.remove();
+        }
+    }
+
     private void loadLocationsFromFirestore() {
-        db.collection("JobLocations").addSnapshotListener((value, error) -> {
+        locationsListener = db.collection("JobLocations").addSnapshotListener((value, error) -> {
             if (error != null || googleMap == null) {
                 return;
             }
